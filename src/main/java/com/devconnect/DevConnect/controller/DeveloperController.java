@@ -53,4 +53,23 @@ public class DeveloperController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(newDeveloper);
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Developer> replaceDeveloper(@PathVariable Long id, @RequestBody Developer developer) {
+        Developer updated = developerService.replaceDeveloper(id, developer);
+        if (updated == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Developer> updateDeveloper(@PathVariable Long id,
+                                                     @RequestBody Map<String, Object> updatedValues) {
+        Developer updated = developerService.updateDeveloper(id, updatedValues);
+        if (updated == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(updated);
+    }
 }

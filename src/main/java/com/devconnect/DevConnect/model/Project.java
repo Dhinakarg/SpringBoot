@@ -1,19 +1,37 @@
 package com.devconnect.DevConnect.model;
 
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "projects")
 public class Project {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long projectId;
+
     private String projectTitle;
     private String description;
-    private List<String> skills;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    private List<String> skills = new ArrayList<>();
+
     private Long ownerId;
+
+    @Column(unique = true)
     private String githubUrl;
-    private List<Long> members;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    private List<Long> members = new ArrayList<>();
+
     private LocalDateTime createdAt;
 
+    public Project() {
+        this.createdAt = LocalDateTime.now();
+    }
 
     public Long getProjectId() {
         return projectId;

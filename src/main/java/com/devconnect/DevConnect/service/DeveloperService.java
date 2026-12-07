@@ -3,26 +3,23 @@ package com.devconnect.DevConnect.service;
 import com.devconnect.DevConnect.model.Developer;
 
 import java.util.List;
+import java.util.Map;
 
 public interface DeveloperService {
 
-    /*
+    List<Developer> getAllDevelopers();
 
-     */
-    public List<Developer> getAllDevelopers();
+    Developer getDeveloperById(Long developerId);
 
+    List<Developer> getDevelopersBySkill(String skill);
 
-    public Developer getDeveloperById(Long developerId);
+    Developer createDeveloper(Developer newDeveloper);
 
-    public List<Developer> getDevelopersBySkill(String skill);
+    Developer getDeveloperByEmail(String email);
 
-    public Developer createDeveloper(Developer newDeveloper);
+    Developer getDeveloperByPhone(String phoneNo);
 
-    public Developer getDeveloperByEmail(String email);
+    Developer replaceDeveloper(Long developerId, Developer newDeveloper);
 
-    public Developer getDeveloperByPhone(String phoneNo);
-
-
-
-
+    Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues);
 }

@@ -1,95 +1,112 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
 
-    // ─── In-Memory Storage ────────────────────────────────────────
-    // ConcurrentHashMap is thread-safe — safe for concurrent requests
-    // AtomicLong is thread-safe for ID generation
-    // WARNING: All data is lost when the server restarts!
-    private final Map<Long, Developer> developerStore = new ConcurrentHashMap<>();
-    private final AtomicLong counter = new AtomicLong(1);
+    private final DeveloperRepository developerRepository;
+
+    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+        this.developerRepository = developerRepository;
+    }
 
     @Override
     public List<Developer> getAllDevelopers() {
-        return new ArrayList<>(developerStore.values());
+        return developerRepository.findAll();
     }
 
     @Override
     public Developer getDeveloperById(Long developerId) {
-        if (!developerStore.containsKey(developerId)) {
-            return new Developer();
-        }
-
-        return developerStore.get(developerId);
-
+        return developerRepository.findById(developerId).orElse(null);
     }
 
     @Override
     public List<Developer> getDevelopersBySkill(String skill) {
-
-        List<Developer> developersWithSkill = new ArrayList<>();
-
-        for(Developer developer : developerStore.values()) {
-            if(developer.getSkills().contains(skill)) {
-                developersWithSkill.add(developer);
-            }
-        }
-        return developersWithSkill;
-
+        return developerRepository.findDevelopersBySkill(skill);
     }
 
     @Override
     public Developer createDeveloper(Developer newDeveloper) {
-
-        if (getDeveloperByEmail(newDeveloper.getEmail()) != null ||
-        getDeveloperByPhone(newDeveloper.getPhoneNumber()) != null) {
+        if ((newDeveloper.getEmail() != null && getDeveloperByEmail(newDeveloper.getEmail()) != null) ||
+                (newDeveloper.getPhoneNumber() != null && getDeveloperByPhone(newDeveloper.getPhoneNumber()) != null)) {
             return null;
         }
 
-        newDeveloper.setId(counter.getAndIncrement());
-        if(newDeveloper.getId() > 3) {
-            newDeveloper.addSkill("React");
-            newDeveloper.addSkill("Java");
+        if (newDeveloper.getCreatedAt() == null) {
+            newDeveloper.setCreatedAt(LocalDateTime.now());
         }
-        newDeveloper.addSkill("JavaScript");
-        newDeveloper.addSkill("Python");
-        newDeveloper.addSkill("Numpy");
-        developerStore.put(newDeveloper.getId(), newDeveloper);
-
-
-        return newDeveloper;
+        return developerRepository.save(newDeveloper);
     }
 
     @Override
     public Developer getDeveloperByEmail(String email) {
-        for (Developer developer : developerStore.values()) {
-            if(developer.getEmail().equals(email)) {
-                return developer;
-            }
-        }
-        return null;
+        return developerRepository.findByEmail(email).orElse(null);
     }
 
     @Override
     public Developer getDeveloperByPhone(String phoneNo) {
-        for (Developer developer : developerStore.values()) {
-            if(developer.getPhoneNumber().equals(phoneNo)) {
-                return developer;
-            }
-        }
-        return null;
+        return developerRepository.findByPhoneNumber(phoneNo).orElse(null);
     }
 
+    @Override
+    public Developer replaceDeveloper(Long developerId, Developer newDeveloper) {
+        Developer existing = developerRepository.findById(developerId).orElse(null);
+        if (existing == null) {
+            return null;
+        }
+
+        newDeveloper.setId(developerId);
+        if (newDeveloper.getCreatedAt() == null) {
+            newDeveloper.setCreatedAt(existing.getCreatedAt());
+        }
+        return developerRepository.save(newDeveloper);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues) {
+        Developer existing = developerRepository.findById(developerId).orElse(null);
+        if (existing == null) {
+            return null;
+        }
+
+        if (updatedValues.containsKey("name")) {
+            existing.setName((String) updatedValues.get("name"));
+        }
+        if (updatedValues.containsKey("email")) {
+            existing.setEmail((String) updatedValues.get("email"));
+        }
+        if (updatedValues.containsKey("phoneNumber")) {
+            existing.setPhoneNumber((String) updatedValues.get("phoneNumber"));
+        }
+        if (updatedValues.containsKey("bio")) {
+            existing.setBio((String) updatedValues.get("bio"));
+        }
+        if (updatedValues.containsKey("city")) {
+            existing.setCity((String) updatedValues.get("city"));
+        }
+        if (updatedValues.containsKey("linkedInURL")) {
+            existing.setLinkedInURL((String) updatedValues.get("linkedInURL"));
+        }
+        if (updatedValues.containsKey("gitHubURL")) {
+            existing.setGitHubURL((String) updatedValues.get("gitHubURL"));
+        }
+        if (updatedValues.containsKey("yearsOfExperience")) {
+            Object yoe = updatedValues.get("yearsOfExperience");
+            existing.setYearsOfExperience(yoe != null ? ((Number) yoe).doubleValue() : null);
+        }
+        if (updatedValues.containsKey("skills")) {
+            existing.setSkills((List<String>) updatedValues.get("skills"));
+        }
+
+        return developerRepository.save(existing);
+    }
 }

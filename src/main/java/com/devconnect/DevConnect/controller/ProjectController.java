@@ -100,6 +100,15 @@ public class ProjectController {
         return ResponseEntity.ok().body(updatedProject);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteProject(@PathVariable Long id) {
+        boolean deleted = projectService.deleteProject(id);
 
+        if(!deleted) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
 
 }

@@ -23,4 +23,6 @@ public interface ProjectService {
 
     public Project updateProject(Long id, Map<String, Object> updatedValues);
 
+    public boolean deleteProject(Long id);
+
 }
