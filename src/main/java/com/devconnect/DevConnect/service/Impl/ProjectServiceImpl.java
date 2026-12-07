@@ -1,6 +1,7 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.model.Project;
+import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.ProjectRepository;
 import com.devconnect.DevConnect.service.ProjectService;
 import org.springframework.stereotype.Service;
@@ -14,9 +15,11 @@ import java.util.Map;
 public class ProjectServiceImpl implements ProjectService {
 
     private final ProjectRepository projectRepository;
+    private final DeveloperRepository developerRepository;
 
-    public ProjectServiceImpl(ProjectRepository projectRepository) {
+    public ProjectServiceImpl(ProjectRepository projectRepository, DeveloperRepository developerRepository) {
         this.projectRepository = projectRepository;
+        this.developerRepository = developerRepository;
     }
 
     @Override
@@ -36,7 +39,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public List<Project> getProjectsByDeveloperId(Long id) {
-        return projectRepository.findByOwnerIdOrMembersContaining(id, id);
+        return projectRepository.findByOwner_IdOrMembersContaining(id, id);
     }
 
     @Override
@@ -84,7 +87,12 @@ public class ProjectServiceImpl implements ProjectService {
         }
         if (updatedValues.containsKey("ownerId")) {
             Object ownerObj = updatedValues.get("ownerId");
-            existing.setOwnerId(ownerObj != null ? ((Number) ownerObj).longValue() : null);
+            if (ownerObj != null) {
+                Long ownerId = ((Number) ownerObj).longValue();
+                existing.setOwner(developerRepository.findById(ownerId).orElse(null));
+            } else {
+                existing.setOwner(null);
+            }
         }
         if (updatedValues.containsKey("skills")) {
             existing.setSkills((List<String>) updatedValues.get("skills"));

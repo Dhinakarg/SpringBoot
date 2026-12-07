@@ -1,11 +1,13 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -104,7 +106,22 @@ public class DeveloperServiceImpl implements DeveloperService {
             existing.setYearsOfExperience(yoe != null ? ((Number) yoe).doubleValue() : null);
         }
         if (updatedValues.containsKey("skills")) {
-            existing.setSkills((List<String>) updatedValues.get("skills"));
+            Object rawSkills = updatedValues.get("skills");
+            if (rawSkills instanceof List<?> list) {
+                List<Skill> skillList = new ArrayList<>();
+                for (Object item : list) {
+                    if (item instanceof Skill s) {
+                        skillList.add(s);
+                    } else if (item instanceof Map<?, ?> map) {
+                        Object name = map.get("name");
+                        Object category = map.get("category");
+                        if (name != null) {
+                            skillList.add(new Skill(name.toString(), category != null ? category.toString() : "General"));
+                        }
+                    }
+                }
+                existing.setSkills(skillList);
+            }
         }
 
         return developerRepository.save(existing);

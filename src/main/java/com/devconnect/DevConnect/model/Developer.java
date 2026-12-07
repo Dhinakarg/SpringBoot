@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -24,15 +25,23 @@ public class Developer {
     private String bio;
     private String city;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "developer_skills", joinColumns = @JoinColumn(name = "developer_id"))
-    private List<String> skills = new ArrayList<>();
+    @ManyToMany(fetch = FetchType.EAGER, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
+            name = "developer_skills",
+            joinColumns = @JoinColumn(name = "developer_id"),
+            inverseJoinColumns = @JoinColumn(name = "skill_id")
+    )
+    private List<Skill> skills = new ArrayList<>();
 
     private String linkedInURL;
     private String gitHubURL;
     private Double yearsOfExperience;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<Project> ownedProjects = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
@@ -97,26 +106,36 @@ public class Developer {
         this.bio = bio;
     }
 
-    public List<String> getSkills() {
+    public List<Skill> getSkills() {
         return skills;
     }
 
-    public void setSkills(List<String> skills) {
+    public void setSkills(List<Skill> skills) {
         this.skills = skills;
     }
 
-    public void addSkills(List<String> skills) {
+    public void addSkills(List<Skill> skills) {
         if (this.skills == null) {
             this.skills = new ArrayList<>();
         }
-        this.skills.addAll(skills);
+        if (skills != null) {
+            this.skills.addAll(skills);
+        }
     }
 
-    public void addSkill(String skill) {
+    public void addSkill(Skill skill) {
         if (this.skills == null) {
             this.skills = new ArrayList<>();
         }
         this.skills.add(skill);
+    }
+
+    public List<Project> getOwnedProjects() {
+        return ownedProjects;
+    }
+
+    public void setOwnedProjects(List<Project> ownedProjects) {
+        this.ownedProjects = ownedProjects;
     }
 
     public String getLinkedInURL() {

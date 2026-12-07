@@ -19,7 +19,12 @@ public class Project {
     @ElementCollection(fetch = FetchType.EAGER)
     private List<String> skills = new ArrayList<>();
 
-    private Long ownerId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private Developer owner;
+
+    @Enumerated(EnumType.STRING)
+    private ProjectStatus status = ProjectStatus.OPEN;
 
     @Column(unique = true)
     private String githubUrl;
@@ -28,6 +33,21 @@ public class Project {
     private List<Long> members = new ArrayList<>();
 
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    public void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = this.createdAt;
+        if (this.status == null) {
+            this.status = ProjectStatus.OPEN;
+        }
+    }
+
+    @PreUpdate
+    public void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 
     public Project() {
         this.createdAt = LocalDateTime.now();
@@ -65,12 +85,12 @@ public class Project {
         this.skills = skills;
     }
 
-    public Long getOwnerId() {
-        return ownerId;
+    public Developer getOwner() {
+        return owner;
     }
 
-    public void setOwnerId(Long ownerId) {
-        this.ownerId = ownerId;
+    public void setOwner(Developer owner) {
+        this.owner = owner;
     }
 
     public String getGithubUrl() {
@@ -95,5 +115,21 @@ public class Project {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public ProjectStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ProjectStatus status) {
+        this.status = status;
     }
 }
