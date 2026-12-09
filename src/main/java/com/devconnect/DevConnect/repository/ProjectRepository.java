@@ -9,7 +9,7 @@ import java.util.List;
 @Repository
 public interface ProjectRepository extends JpaRepository<Project, Long> {
     List<Project> findBySkillsContaining(String skill);
-    List<Project> findByOwner_IdOrMembersContaining(Long ownerId, Long memberId);
+    List<Project> findByOwner_IdOrMembers_Developer_Id(Long ownerId, Long developerId);
     boolean existsByGithubUrl(String githubUrl);
 }
 

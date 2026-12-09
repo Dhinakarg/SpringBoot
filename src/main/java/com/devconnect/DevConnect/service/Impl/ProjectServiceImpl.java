@@ -39,7 +39,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public List<Project> getProjectsByDeveloperId(Long id) {
-        return projectRepository.findByOwner_IdOrMembersContaining(id, id);
+        return projectRepository.findByOwner_IdOrMembers_Developer_Id(id, id);
     }
 
     @Override
@@ -96,20 +96,6 @@ public class ProjectServiceImpl implements ProjectService {
         }
         if (updatedValues.containsKey("skills")) {
             existing.setSkills((List<String>) updatedValues.get("skills"));
-        }
-        if (updatedValues.containsKey("members")) {
-            List<?> rawMembers = (List<?>) updatedValues.get("members");
-            if (rawMembers == null) {
-                existing.setMembers(null);
-            } else {
-                List<Long> members = new ArrayList<>();
-                for (Object member : rawMembers) {
-                    if (member instanceof Number) {
-                        members.add(((Number) member).longValue());
-                    }
-                }
-                existing.setMembers(members);
-            }
         }
 
         return projectRepository.save(existing);

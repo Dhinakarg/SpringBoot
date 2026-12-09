@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -29,8 +30,9 @@ public class Project {
     @Column(unique = true)
     private String githubUrl;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    private List<Long> members = new ArrayList<>();
+    @OneToMany(mappedBy = "project", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<ProjectMember> members = new ArrayList<>();
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -101,11 +103,11 @@ public class Project {
         this.githubUrl = githubUrl;
     }
 
-    public List<Long> getMembers() {
+    public List<ProjectMember> getMembers() {
         return members;
     }
 
-    public void setMembers(List<Long> members) {
+    public void setMembers(List<ProjectMember> members) {
         this.members = members;
     }
 
