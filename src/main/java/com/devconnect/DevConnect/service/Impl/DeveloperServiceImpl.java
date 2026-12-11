@@ -2,14 +2,17 @@ package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.ReplaceDeveloperRequest;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,11 +86,12 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     @Transactional
-    public DeveloperResponse replaceDeveloper(Long developerId, UpdateDeveloperRequest request) {
+    public DeveloperResponse replaceDeveloper(Long developerId, ReplaceDeveloperRequest request) {
         Developer existing = developerRepository.findById(developerId).orElse(null);
         if (existing == null) {
             return null;
         }
+        checkDuplicateContact(developerId, request.getEmail(), request.getPhoneNumber());
 
         existing.setName(request.getName());
         existing.setEmail(request.getEmail());
@@ -109,6 +113,7 @@ public class DeveloperServiceImpl implements DeveloperService {
         if (existing == null) {
             return null;
         }
+        checkDuplicateContact(developerId, request.getEmail(), request.getPhoneNumber());
 
         if (request.getName() != null) {
             existing.setName(request.getName());
@@ -156,5 +161,22 @@ public class DeveloperServiceImpl implements DeveloperService {
             skills.add(skill);
         }
         return skills;
+    }
+
+    private void checkDuplicateContact(Long currentDeveloperId, String email, String phoneNumber) {
+        if (email != null) {
+            developerRepository.findByEmail(email)
+                    .filter(other -> !other.getId().equals(currentDeveloperId))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+                    });
+        }
+        if (phoneNumber != null) {
+            developerRepository.findByPhoneNumber(phoneNumber)
+                    .filter(other -> !other.getId().equals(currentDeveloperId))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Phone number already in use");
+                    });
+        }
     }
 }

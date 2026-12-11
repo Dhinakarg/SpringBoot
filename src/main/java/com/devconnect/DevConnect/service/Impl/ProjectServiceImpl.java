@@ -2,6 +2,7 @@ package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.dto.project.CreateProjectRequest;
 import com.devconnect.DevConnect.dto.project.ProjectResponse;
+import com.devconnect.DevConnect.dto.project.ReplaceProjectRequest;
 import com.devconnect.DevConnect.dto.project.UpdateProjectRequest;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
@@ -9,8 +10,10 @@ import com.devconnect.DevConnect.model.ProjectStatus;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.ProjectRepository;
 import com.devconnect.DevConnect.service.ProjectService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +48,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @Transactional(readOnly = true)
     public List<ProjectResponse> getProjectsBySkill(String skill) {
-        return projectRepository.findBySkillsContaining(skill).stream()
+        return projectRepository.findProjectsBySkill(skill).stream()
                 .map(ProjectResponse::fromEntity)
                 .toList();
     }
@@ -53,7 +56,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @Transactional(readOnly = true)
     public List<ProjectResponse> getProjectsByDeveloperId(Long id) {
-        return projectRepository.findByOwner_IdOrMembers_Developer_Id(id, id).stream()
+        return projectRepository.findProjectsByDeveloperId(id).stream()
                 .map(ProjectResponse::fromEntity)
                 .toList();
     }
@@ -72,8 +75,7 @@ public class ProjectServiceImpl implements ProjectService {
         project.setGithubUrl(request.getGithubUrl());
         project.setStatus(request.getStatus() != null ? request.getStatus() : ProjectStatus.OPEN);
         if (request.getOwnerId() != null) {
-            Developer owner = developerRepository.findById(request.getOwnerId()).orElse(null);
-            project.setOwner(owner);
+            project.setOwner(resolveOwner(request.getOwnerId()));
         }
 
         return ProjectResponse.fromEntity(projectRepository.save(project));
@@ -81,11 +83,12 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     @Transactional
-    public ProjectResponse replaceProject(Long id, UpdateProjectRequest request) {
+    public ProjectResponse replaceProject(Long id, ReplaceProjectRequest request) {
         Project existing = projectRepository.findById(id).orElse(null);
         if (existing == null) {
             return null;
         }
+        checkDuplicateGithubUrl(id, request.getGithubUrl());
 
         existing.setProjectTitle(request.getProjectTitle());
         existing.setDescription(request.getDescription());
@@ -93,7 +96,7 @@ public class ProjectServiceImpl implements ProjectService {
         existing.setGithubUrl(request.getGithubUrl());
         existing.setStatus(request.getStatus() != null ? request.getStatus() : ProjectStatus.OPEN);
         if (request.getOwnerId() != null) {
-            existing.setOwner(developerRepository.findById(request.getOwnerId()).orElse(null));
+            existing.setOwner(resolveOwner(request.getOwnerId()));
         } else {
             existing.setOwner(null);
         }
@@ -108,6 +111,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (existing == null) {
             return null;
         }
+        checkDuplicateGithubUrl(id, request.getGithubUrl());
 
         if (request.getProjectTitle() != null) {
             existing.setProjectTitle(request.getProjectTitle());
@@ -122,13 +126,29 @@ public class ProjectServiceImpl implements ProjectService {
             existing.setStatus(request.getStatus());
         }
         if (request.getOwnerId() != null) {
-            existing.setOwner(developerRepository.findById(request.getOwnerId()).orElse(null));
+            existing.setOwner(resolveOwner(request.getOwnerId()));
         }
         if (request.getSkills() != null) {
             existing.setSkills(new ArrayList<>(request.getSkills()));
         }
 
         return ProjectResponse.fromEntity(projectRepository.save(existing));
+    }
+
+    private Developer resolveOwner(Long ownerId) {
+        return developerRepository.findById(ownerId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Owner developer not found with id: " + ownerId));
+    }
+
+    private void checkDuplicateGithubUrl(Long currentProjectId, String githubUrl) {
+        if (githubUrl != null) {
+            projectRepository.findByGithubUrl(githubUrl)
+                    .filter(other -> !other.getProjectId().equals(currentProjectId))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "GitHub URL already in use");
+                    });
+        }
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.devconnect.DevConnect.controller;
 
 import com.devconnect.DevConnect.dto.project.CreateProjectRequest;
 import com.devconnect.DevConnect.dto.project.ProjectResponse;
+import com.devconnect.DevConnect.dto.project.ReplaceProjectRequest;
 import com.devconnect.DevConnect.dto.project.UpdateProjectRequest;
 import com.devconnect.DevConnect.service.ProjectService;
 import jakarta.validation.Valid;
@@ -23,11 +24,7 @@ public class ProjectController {
 
     @GetMapping
     public ResponseEntity<List<ProjectResponse>> getAllProjects() {
-        List<ProjectResponse> projects = projectService.getAllProjects();
-        if (projects == null || projects.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(projects);
+        return ResponseEntity.ok(projectService.getAllProjects());
     }
 
     @GetMapping("/{id}")
@@ -41,20 +38,12 @@ public class ProjectController {
 
     @GetMapping("/search")
     public ResponseEntity<List<ProjectResponse>> getProjectsBySkill(@RequestParam String skill) {
-        List<ProjectResponse> projects = projectService.getProjectsBySkill(skill);
-        if (projects == null || projects.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        return ResponseEntity.ok(projects);
+        return ResponseEntity.ok(projectService.getProjectsBySkill(skill));
     }
 
     @GetMapping("/developers/{id}")
     public ResponseEntity<List<ProjectResponse>> getProjectsByDeveloperId(@PathVariable Long id) {
-        List<ProjectResponse> projects = projectService.getProjectsByDeveloperId(id);
-        if (projects == null || projects.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        return ResponseEntity.ok(projects);
+        return ResponseEntity.ok(projectService.getProjectsByDeveloperId(id));
     }
 
     @PostMapping
@@ -68,7 +57,7 @@ public class ProjectController {
 
     @PutMapping("/{id}")
     public ResponseEntity<ProjectResponse> replaceProject(@PathVariable Long id,
-                                                        @RequestBody UpdateProjectRequest request) {
+                                                        @Valid @RequestBody ReplaceProjectRequest request) {
         ProjectResponse updatedProject = projectService.replaceProject(id, request);
         if (updatedProject == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -78,7 +67,7 @@ public class ProjectController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<ProjectResponse> updateProject(@PathVariable Long id,
-                                                       @RequestBody UpdateProjectRequest request) {
+                                                       @Valid @RequestBody UpdateProjectRequest request) {
         ProjectResponse updatedProject = projectService.updateProject(id, request);
         if (updatedProject == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();

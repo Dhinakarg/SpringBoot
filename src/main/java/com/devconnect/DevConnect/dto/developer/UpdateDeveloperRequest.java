@@ -1,16 +1,41 @@
 package com.devconnect.DevConnect.dto.developer;
 
+import jakarta.validation.constraints.*;
 import java.util.List;
 
+/**
+ * Request DTO for partial update of a Developer (PATCH /api/v1/developers/{id}).
+ * <p>
+ * Patch semantics: all fields are optional. Omitted fields and explicit {@code null}
+ * values are both ignored so the existing stored value remains unchanged.
+ * Non-null fields are validated against format and range constraints.
+ */
 public class UpdateDeveloperRequest {
+
+    @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
     private String name;
+
+    @Email(message = "Email must be a valid email address")
     private String email;
+
+    @Pattern(regexp = "^[+]?[0-9\\-\\s]{7,15}$", message = "Phone number must be 7-15 digits")
     private String phoneNumber;
+
+    @Size(max = 2000, message = "Bio must not exceed 2000 characters")
     private String bio;
+
     private String city;
+
+    @Size(max = 255, message = "LinkedIn URL must not exceed 255 characters")
     private String linkedInURL;
+
+    @Size(max = 255, message = "GitHub URL must not exceed 255 characters")
     private String gitHubURL;
+
+    @Min(value = 0, message = "Years of experience cannot be negative")
+    @Max(value = 60, message = "Years of experience cannot exceed 60")
     private Double yearsOfExperience;
+
     private List<String> skills;
 
     public String getName() {
@@ -85,4 +110,3 @@ public class UpdateDeveloperRequest {
         this.skills = skills;
     }
 }
-

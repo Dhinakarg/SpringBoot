@@ -2,6 +2,7 @@ package com.devconnect.DevConnect.controller;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.ReplaceDeveloperRequest;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequest;
 import com.devconnect.DevConnect.service.DeveloperService;
 import jakarta.validation.Valid;
@@ -54,7 +55,7 @@ public class DeveloperController {
 
     @PutMapping("/{id}")
     public ResponseEntity<DeveloperResponse> replaceDeveloper(@PathVariable Long id,
-                                                            @RequestBody UpdateDeveloperRequest request) {
+                                                            @Valid @RequestBody ReplaceDeveloperRequest request) {
         DeveloperResponse updated = developerService.replaceDeveloper(id, request);
         if (updated == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -64,7 +65,7 @@ public class DeveloperController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<DeveloperResponse> updateDeveloper(@PathVariable Long id,
-                                                           @RequestBody UpdateDeveloperRequest request) {
+                                                           @Valid @RequestBody UpdateDeveloperRequest request) {
         DeveloperResponse updated = developerService.updateDeveloper(id, request);
         if (updated == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();

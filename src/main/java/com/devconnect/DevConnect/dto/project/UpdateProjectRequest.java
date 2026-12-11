@@ -1,12 +1,25 @@
 package com.devconnect.DevConnect.dto.project;
 
 import com.devconnect.DevConnect.model.ProjectStatus;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
+/**
+ * Request DTO for partial update of a Project (PATCH /api/v1/projects/{id}).
+ * <p>
+ * Patch semantics: all fields are optional. Omitted fields and explicit {@code null}
+ * values are both ignored so the existing stored value remains unchanged.
+ * Non-null fields are validated against size constraints.
+ */
 public class UpdateProjectRequest {
+
+    @Size(min = 2, max = 150, message = "Project title must be between 2 and 150 characters")
     private String projectTitle;
+
+    @Size(max = 2000, message = "Description must not exceed 2000 characters")
     private String description;
+
     private List<String> skills;
     private Long ownerId;
     private String githubUrl;
@@ -60,4 +73,3 @@ public class UpdateProjectRequest {
         this.status = status;
     }
 }
-
