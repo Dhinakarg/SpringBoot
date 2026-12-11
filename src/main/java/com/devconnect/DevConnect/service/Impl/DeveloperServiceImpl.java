@@ -1,51 +1,74 @@
 package com.devconnect.DevConnect.service.Impl;
 
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
+import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
 
     private final DeveloperRepository developerRepository;
+    private final SkillRepository skillRepository;
 
-    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+    public DeveloperServiceImpl(DeveloperRepository developerRepository, SkillRepository skillRepository) {
         this.developerRepository = developerRepository;
+        this.skillRepository = skillRepository;
     }
 
     @Override
-    public List<Developer> getAllDevelopers() {
-        return developerRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<DeveloperResponse> getAllDevelopers() {
+        return developerRepository.findAll().stream()
+                .map(DeveloperResponse::fromEntity)
+                .toList();
     }
 
     @Override
-    public Developer getDeveloperById(Long developerId) {
-        return developerRepository.findById(developerId).orElse(null);
+    @Transactional(readOnly = true)
+    public DeveloperResponse getDeveloperById(Long developerId) {
+        return developerRepository.findById(developerId)
+                .map(DeveloperResponse::fromEntity)
+                .orElse(null);
     }
 
     @Override
-    public List<Developer> getDevelopersBySkill(String skill) {
-        return developerRepository.findDevelopersBySkill(skill);
+    @Transactional(readOnly = true)
+    public List<DeveloperResponse> getDevelopersBySkill(String skill) {
+        return developerRepository.findDevelopersBySkill(skill).stream()
+                .map(DeveloperResponse::fromEntity)
+                .toList();
     }
 
     @Override
-    public Developer createDeveloper(Developer newDeveloper) {
-        if ((newDeveloper.getEmail() != null && getDeveloperByEmail(newDeveloper.getEmail()) != null) ||
-                (newDeveloper.getPhoneNumber() != null && getDeveloperByPhone(newDeveloper.getPhoneNumber()) != null)) {
+    @Transactional
+    public DeveloperResponse createDeveloper(CreateDeveloperRequest request) {
+        if ((request.getEmail() != null && getDeveloperByEmail(request.getEmail()) != null) ||
+                (request.getPhoneNumber() != null && getDeveloperByPhone(request.getPhoneNumber()) != null)) {
             return null;
         }
 
-        if (newDeveloper.getCreatedAt() == null) {
-            newDeveloper.setCreatedAt(LocalDateTime.now());
-        }
-        return developerRepository.save(newDeveloper);
+        Developer developer = new Developer();
+        developer.setName(request.getName());
+        developer.setEmail(request.getEmail());
+        developer.setPhoneNumber(request.getPhoneNumber());
+        developer.setBio(request.getBio());
+        developer.setCity(request.getCity());
+        developer.setLinkedInURL(request.getLinkedInURL());
+        developer.setGitHubURL(request.getGitHubURL());
+        developer.setYearsOfExperience(request.getYearsOfExperience());
+        developer.setSkills(resolveSkills(request.getSkills()));
+
+        return DeveloperResponse.fromEntity(developerRepository.save(developer));
     }
 
     @Override
@@ -59,71 +82,79 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public Developer replaceDeveloper(Long developerId, Developer newDeveloper) {
+    @Transactional
+    public DeveloperResponse replaceDeveloper(Long developerId, UpdateDeveloperRequest request) {
         Developer existing = developerRepository.findById(developerId).orElse(null);
         if (existing == null) {
             return null;
         }
 
-        newDeveloper.setId(developerId);
-        if (newDeveloper.getCreatedAt() == null) {
-            newDeveloper.setCreatedAt(existing.getCreatedAt());
-        }
-        return developerRepository.save(newDeveloper);
+        existing.setName(request.getName());
+        existing.setEmail(request.getEmail());
+        existing.setPhoneNumber(request.getPhoneNumber());
+        existing.setBio(request.getBio());
+        existing.setCity(request.getCity());
+        existing.setLinkedInURL(request.getLinkedInURL());
+        existing.setGitHubURL(request.getGitHubURL());
+        existing.setYearsOfExperience(request.getYearsOfExperience());
+        existing.setSkills(resolveSkills(request.getSkills()));
+
+        return DeveloperResponse.fromEntity(developerRepository.save(existing));
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues) {
+    @Transactional
+    public DeveloperResponse updateDeveloper(Long developerId, UpdateDeveloperRequest request) {
         Developer existing = developerRepository.findById(developerId).orElse(null);
         if (existing == null) {
             return null;
         }
 
-        if (updatedValues.containsKey("name")) {
-            existing.setName((String) updatedValues.get("name"));
+        if (request.getName() != null) {
+            existing.setName(request.getName());
         }
-        if (updatedValues.containsKey("email")) {
-            existing.setEmail((String) updatedValues.get("email"));
+        if (request.getEmail() != null) {
+            existing.setEmail(request.getEmail());
         }
-        if (updatedValues.containsKey("phoneNumber")) {
-            existing.setPhoneNumber((String) updatedValues.get("phoneNumber"));
+        if (request.getPhoneNumber() != null) {
+            existing.setPhoneNumber(request.getPhoneNumber());
         }
-        if (updatedValues.containsKey("bio")) {
-            existing.setBio((String) updatedValues.get("bio"));
+        if (request.getBio() != null) {
+            existing.setBio(request.getBio());
         }
-        if (updatedValues.containsKey("city")) {
-            existing.setCity((String) updatedValues.get("city"));
+        if (request.getCity() != null) {
+            existing.setCity(request.getCity());
         }
-        if (updatedValues.containsKey("linkedInURL")) {
-            existing.setLinkedInURL((String) updatedValues.get("linkedInURL"));
+        if (request.getLinkedInURL() != null) {
+            existing.setLinkedInURL(request.getLinkedInURL());
         }
-        if (updatedValues.containsKey("gitHubURL")) {
-            existing.setGitHubURL((String) updatedValues.get("gitHubURL"));
+        if (request.getGitHubURL() != null) {
+            existing.setGitHubURL(request.getGitHubURL());
         }
-        if (updatedValues.containsKey("yearsOfExperience")) {
-            Object yoe = updatedValues.get("yearsOfExperience");
-            existing.setYearsOfExperience(yoe != null ? ((Number) yoe).doubleValue() : null);
+        if (request.getYearsOfExperience() != null) {
+            existing.setYearsOfExperience(request.getYearsOfExperience());
         }
-        if (updatedValues.containsKey("skills")) {
-            Object rawSkills = updatedValues.get("skills");
-            if (rawSkills instanceof List<?> list) {
-                List<Skill> skillList = new ArrayList<>();
-                for (Object item : list) {
-                    if (item instanceof Skill s) {
-                        skillList.add(s);
-                    } else if (item instanceof Map<?, ?> map) {
-                        Object name = map.get("name");
-                        Object category = map.get("category");
-                        if (name != null) {
-                            skillList.add(new Skill(name.toString(), category != null ? category.toString() : "General"));
-                        }
-                    }
-                }
-                existing.setSkills(skillList);
-            }
+        if (request.getSkills() != null) {
+            existing.setSkills(resolveSkills(request.getSkills()));
         }
 
-        return developerRepository.save(existing);
+        return DeveloperResponse.fromEntity(developerRepository.save(existing));
+    }
+
+    private List<Skill> resolveSkills(List<String> skillNames) {
+        List<Skill> skills = new ArrayList<>();
+        if (skillNames == null) {
+            return skills;
+        }
+        for (String skillName : skillNames) {
+            if (skillName == null || skillName.isBlank()) {
+                continue;
+            }
+            String trimmed = skillName.trim();
+            Skill skill = skillRepository.findByNameIgnoreCase(trimmed)
+                    .orElseGet(() -> skillRepository.save(new Skill(trimmed, "General")));
+            skills.add(skill);
+        }
+        return skills;
     }
 }

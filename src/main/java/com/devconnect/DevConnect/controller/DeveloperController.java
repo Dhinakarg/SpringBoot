@@ -1,62 +1,61 @@
 package com.devconnect.DevConnect.controller;
 
-import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequest;
 import com.devconnect.DevConnect.service.DeveloperService;
-import com.devconnect.DevConnect.service.Impl.DeveloperServiceImpl;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @RequestMapping("/api/v1/developers")
 @RestController
 public class DeveloperController {
 
-    DeveloperService developerService;
+    private final DeveloperService developerService;
 
     public DeveloperController(DeveloperService developerService) {
         this.developerService = developerService;
     }
 
     @GetMapping
-    public List<Developer> getDevelopers() {
-        return developerService.getAllDevelopers();
+    public ResponseEntity<List<DeveloperResponse>> getDevelopers() {
+        return ResponseEntity.ok(developerService.getAllDevelopers());
     }
 
     @GetMapping("/{id}")
-    public Developer getDeveloper(@PathVariable Long id) {
-        return developerService.getDeveloperById(id);
+    public ResponseEntity<DeveloperResponse> getDeveloper(@PathVariable Long id) {
+        DeveloperResponse developer = developerService.getDeveloperById(id);
+        if (developer == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(developer);
     }
 
     @GetMapping("/search")
-    public List<Developer> getDeveloperBySkill(
+    public ResponseEntity<List<DeveloperResponse>> getDeveloperBySkill(
             @RequestParam String skill,
             @RequestParam(required = false) String name,
             @RequestParam(defaultValue = "10") int count) {
-
-        return developerService.getDevelopersBySkill(skill);
+        return ResponseEntity.ok(developerService.getDevelopersBySkill(skill));
     }
 
     @PostMapping
-    public ResponseEntity<Developer> createDeveloper(@RequestBody Developer developer) {
-
-        Developer newDeveloper = developerService.createDeveloper(developer);
-
-        if(newDeveloper == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(new Developer());
+    public ResponseEntity<DeveloperResponse> createDeveloper(@Valid @RequestBody CreateDeveloperRequest request) {
+        DeveloperResponse newDeveloper = developerService.createDeveloper(request);
+        if (newDeveloper == null) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-
         return ResponseEntity.status(HttpStatus.CREATED).body(newDeveloper);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Developer> replaceDeveloper(@PathVariable Long id, @RequestBody Developer developer) {
-        Developer updated = developerService.replaceDeveloper(id, developer);
+    public ResponseEntity<DeveloperResponse> replaceDeveloper(@PathVariable Long id,
+                                                            @RequestBody UpdateDeveloperRequest request) {
+        DeveloperResponse updated = developerService.replaceDeveloper(id, request);
         if (updated == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
@@ -64,9 +63,9 @@ public class DeveloperController {
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<Developer> updateDeveloper(@PathVariable Long id,
-                                                     @RequestBody Map<String, Object> updatedValues) {
-        Developer updated = developerService.updateDeveloper(id, updatedValues);
+    public ResponseEntity<DeveloperResponse> updateDeveloper(@PathVariable Long id,
+                                                           @RequestBody UpdateDeveloperRequest request) {
+        DeveloperResponse updated = developerService.updateDeveloper(id, request);
         if (updated == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }

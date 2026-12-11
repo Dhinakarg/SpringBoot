@@ -1,25 +1,27 @@
 package com.devconnect.DevConnect.service;
 
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
 
 import java.util.List;
-import java.util.Map;
 
 public interface DeveloperService {
 
-    List<Developer> getAllDevelopers();
+    List<DeveloperResponse> getAllDevelopers();
 
-    Developer getDeveloperById(Long developerId);
+    DeveloperResponse getDeveloperById(Long developerId);
 
-    List<Developer> getDevelopersBySkill(String skill);
+    List<DeveloperResponse> getDevelopersBySkill(String skill);
 
-    Developer createDeveloper(Developer newDeveloper);
+    DeveloperResponse createDeveloper(CreateDeveloperRequest request);
 
     Developer getDeveloperByEmail(String email);
 
     Developer getDeveloperByPhone(String phoneNo);
 
-    Developer replaceDeveloper(Long developerId, Developer newDeveloper);
+    DeveloperResponse replaceDeveloper(Long developerId, UpdateDeveloperRequest request);
 
-    Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues);
+    DeveloperResponse updateDeveloper(Long developerId, UpdateDeveloperRequest request);
 }
